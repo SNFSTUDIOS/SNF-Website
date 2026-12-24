@@ -14,7 +14,9 @@ The owner should create and hold every account it uses: the domain, GitHub, Clou
 
 ## Before launch
 
-1. Fill in every `null` in `site.json`, and update `kit`. Set `kitConfirmed` and `emailConfirmed` to `true` when they're real, and correct `rateNote`. `business.ownerName` is the registered company name, and `business.address` is the registered office.
+1. Fill in `business` in `site.json`: the registered company name, office address and company number. Until then the pages leave them out. Add a `phone` if you want one shown.
+   To show prices, give every item in `kit` a day rate in place of `null`, and set `operatorDayRate`. Until then, kit hire asks people to request a quote.
+   Set `crmLive` to `true` once the CRM is in use, so the privacy notice mentions it.
 2. Have the hire terms checked by a solicitor.
 3. Run `npm run check`. It lists anything still missing.
 4. Set `draft` to `false`. Until then every page tells Google not to list it. With `draft` off, the build stops if a detail is missing.
@@ -37,7 +39,7 @@ The owner should create and hold every account it uses: the domain, GitHub, Clou
 2. In Cloudflare: Workers & Pages, Create, import the repository. Deploy command: `npx wrangler deploy`.
 3. In the Worker's Settings, Variables and Secrets, add the Resend key as a secret called `RESEND_API_KEY`.
 4. Test the form on the workers.dev address.
-5. Uncomment the `routes` line in `wrangler.jsonc` and push. The site appears at snfstudios.com.
+5. The `routes` line in `wrangler.jsonc` puts the site on snfstudios.com and www.snfstudios.com. The domain must be Active in the same Cloudflare account.
 6. In Cloudflare, add a redirect rule from www.snfstudios.com to snfstudios.com.
 7. Set `emailConfirmed` to `true`, send one more test enquiry, then submit `https://snfstudios.com/sitemap.xml` in Google Search Console.
 

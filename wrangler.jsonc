@@ -7,8 +7,8 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "html_handling": "force-trailing-slash", "run_worker_first": ["/api/*"] },
   // At most 5 enquiries a minute from one visitor
   "ratelimits": [{ "name": "ENQUIRY_LIMIT", "namespace_id": "5101", "simple": { "limit": 5, "period": 60 } }],
-  // The web address. Uncomment once snfstudios.com is active in the same Cloudflare account.
-    "routes": [{ "pattern": "snfstudios.com", "custom_domain": true }, { "pattern": "www.snfstudios.com", "custom_domain": true }],
+  // The web addresses
+  "routes": [{ "pattern": "snfstudios.com", "custom_domain": true }, { "pattern": "www.snfstudios.com", "custom_domain": true }],
   // Sends enquiries to the CRM too. Uncomment once the snf-crm Worker exists, and add the INTAKE_SECRET secret.
   // "services": [{ "binding": "CRM", "service": "snf-crm" }],
   // Keep these here: dashboard-set text variables are wiped by each deploy.

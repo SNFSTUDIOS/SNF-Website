@@ -2,19 +2,19 @@
 const KIT=SITE.kit,$=i=>document.getElementById(i),F=['name','email','phone','need','date','about'],n={};let cat='All',days=1;
 const gbp=v=>'£'+v.toLocaleString('en-GB'),billed=d=>Math.floor(d/7)*4+Math.min(d%7,4),pl=(v,w)=>v+' '+w+(v===1?'':'s');
 const chosen=()=>KIT.map((k,i)=>[k,n[i]||0]).filter(x=>x[1]),OP=SITE.operator||0,total=()=>{const c=chosen();return c.length?c.reduce((s,[k,q])=>s+k[3]*q,0)*billed(days)+OP*days:0};
-const est=()=>OP?`Website estimate, including operator: ${gbp(total())}`:`Kit estimate: ${gbp(total())}, plus operator fee`;
+const est=()=>!SITE.priced?'':OP?`Website estimate, including operator: ${gbp(total())}`:`Kit estimate: ${gbp(total())}, plus operator fee`;
 const hot=window.claude?.hot,keep=()=>{try{localStorage.setItem('snf-kit',JSON.stringify({days,items:chosen().map(([k,q])=>[k[0],q])}))}catch{}hot?.snapshot?.(()=>({n,days,f:F.map(i=>$(i).value)}))};
 function load(){try{const d=JSON.parse(localStorage.getItem('snf-kit'));days=Math.max(1,Math.min(60,d.days|0));for(const [name,q] of d.items){const i=KIT.findIndex(k=>k[0]===name);if(i>=0)n[i]=Math.max(0,Math.min(9,q|0))}}catch{}}
 function rows(){
  if(!$('kit'))return sum();
  $('days').value=days;
  $('fil').innerHTML=['All',...new Set(KIT.map(k=>k[2]))].map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
- $('kit').innerHTML=KIT.map((k,i)=>cat==='All'||k[2]===cat?`<div class="k"><svg viewBox="0 0 52 52" aria-hidden="true"><use href="#i-${k[2]}"/></svg><div><b>${k[0]}</b><small>${k[1]}</small></div><span class="p">${gbp(k[3])} a day</span><div class="q"><button type="button" data-i="${i}" data-d="-1" aria-label="Remove ${k[0]}">−</button><output id="q${i}"></output><button type="button" data-i="${i}" data-d="1" aria-label="Add ${k[0]}">+</button></div></div>`:'').join('');sum()}
+ $('kit').innerHTML=KIT.map((k,i)=>cat==='All'||k[2]===cat?`<div class="k"><svg viewBox="0 0 52 52" aria-hidden="true"><use href="#i-${k[2]}"/></svg><div><b>${k[0]}</b><small>${k[1]}</small></div>${SITE.priced?`<span class="p">${gbp(k[3])} a day</span>`:''}<div class="q"><button type="button" data-i="${i}" data-d="-1" aria-label="Remove ${k[0]}">−</button><output id="q${i}"></output><button type="button" data-i="${i}" data-d="1" aria-label="Add ${k[0]}">+</button></div></div>`:'').join('');sum()}
 function sum(){
  const c=chosen();
  if($('kit')){KIT.forEach((k,i)=>{const o=$('q'+i);if(o){o.textContent=n[i]||0;o.previousElementSibling.disabled=!n[i]}});
- $('list').innerHTML=c.map(([k,q])=>`<li><span>${q} × ${k[0]}</span><span>${gbp(k[3]*q)} a day</span></li>`).join('')+(c.length?`<li><span>SNF operator on site</span><span>${OP?gbp(OP)+' a day':'To confirm'}</span></li>`:'')||'<li>Nothing added yet</li>';
- $('tot').textContent=gbp(total());$('note').textContent=`${OP?'Includes the operator for':'Kit only. The operator fee will be added for'} ${pl(days,'day')}. Kit is charged for ${pl(billed(days),'day')}: a full week counts as four.`}
+ $('list').innerHTML=c.map(([k,q])=>`<li><span>${q} × ${k[0]}</span>${SITE.priced?`<span>${gbp(k[3]*q)} a day</span>`:''}</li>`).join('')+(c.length?`<li><span>SNF operator on site</span><span>${OP?gbp(OP)+' a day':'Separate daily fee'}</span></li>`:'')||'<li>Nothing added yet</li>';
+ if($('tot'))$('tot').textContent=gbp(total());$('note').textContent=!SITE.priced?'This is an enquiry, not a booking. We’ll reply with availability and one full price, including the operator.':`${OP?'Includes the operator for':'Kit only. The operator fee will be added for'} ${pl(days,'day')}. Kit is charged for ${pl(billed(days),'day')}: a full week counts as four.`}
  if($('inc')){$('inc').hidden=!c.length;$('inc').textContent=`Kit list included: ${c.map(([k,q])=>q+' × '+k[0]).join(', ')}, with an operator, for ${pl(days,'day')}.`}}
 if($('kit')){
 $('fil').onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;rows();$('fil').querySelector(`[data-c="${c}"]`).focus()}};
@@ -26,7 +26,7 @@ if($('reel')){const reel=$('reel'),slide=d=>reel.scrollBy({left:d*(reel.firstEle
 // ---- enquiry form ----
 if($('form')){
  const v=i=>$(i).value.trim(),opened=Date.now();
- const kitText=()=>{const c=chosen();return c.length?`Kit list for ${pl(days,'day')}:\n${c.map(([k,q])=>`${q} × ${k[0]}`).join('\n')}\n${est()}`:''};
+ const kitText=()=>{const c=chosen();return c.length?`Kit list for ${pl(days,'day')}:\n${c.map(([k,q])=>`${q} × ${k[0]}`).join('\n')}\n${est()}`.trim():''};
  const text=()=>[`Interested in: ${v('need')}`,v('date')&&`Date needed: ${v('date').split('-').reverse().join('/')}`,'',v('about'),kitText()&&'\n'+kitText(),'',v('name'),v('email'),v('phone')].filter(x=>x||x==='').join('\n').trim();
  const done=(h,p,msg)=>{$('outh').textContent=h;$('how').textContent=p;$('msg').textContent=msg;$('form').hidden=true;$('out').hidden=false;$('out').focus()};
  $('form').onsubmit=async e=>{e.preventDefault();const b=$('send'),msg=text();$('err').hidden=true;

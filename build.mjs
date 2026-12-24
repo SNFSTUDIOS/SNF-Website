@@ -24,18 +24,20 @@ const PAGES = {
 const HIDE = ['thanks', 'notfound'], NOCTA = ['contact', 'privacy', 'terms', 'thanks', 'notfound'];
 
 // ---- details still missing ----
-const LABEL = { email: 'email address', phone: 'phone number', domain: 'web address', legalUpdated: 'date', 'business.ownerName': 'registered company name', 'business.address': 'registered office address', 'business.companyNumber': 'company number', operatorDayRate: 'daily operator fee',
-  'retention.enquiries': 'suggested: 12 months after last contact', 'retention.records': 'suggested: 6 years after the end of the tax year', 'retention.id': 'suggested: deleted once the hire has ended and any deposit is settled', 'retention.footage': 'suggested: 2 years after delivery, or longer if the client agrees',
-  'hire.deposit': 'deposit amount or percentage', 'hire.depositReturn': 'number of days, for example 5 working days', 'hire.id': 'which documents, for example passport or driving licence', 'hire.insurance': 'who insures what', 'hire.late': 'hourly charge', 'hire.cancel': 'notice periods and charges', 'hire.cap': 'amount, after advice' };
+// Nothing missing shows on the site. These must be filled in before "draft" can be turned off and Google can list it.
+const LABEL = { email: 'email address', domain: 'web address', legalUpdated: 'date', 'business.ownerName': 'registered company name', 'business.address': 'registered office address', 'business.companyNumber': 'company number',
+  'retention.enquiries': 'how long enquiries are kept', 'retention.records': 'how long records are kept', 'retention.id': 'how long ID copies are kept', 'retention.footage': 'how long footage is kept',
+  'hire.deposit': 'deposit', 'hire.depositReturn': 'when it is returned', 'hire.id': 'which documents', 'hire.insurance': 'who insures what', 'hire.late': 'late charge', 'hire.cancel': 'cancellation', 'hire.cap': 'amount' };
+if (S.business.type !== 'limited company') delete LABEL['business.companyNumber'];
 const get = k => k.split('.').reduce((o, p) => o?.[p], S), missing = Object.keys(LABEL).filter(k => !get(k));
 if (!S.emailConfirmed) missing.push('emailConfirmed (the enquiry email is a placeholder)');
-if (!S.kitConfirmed) missing.push('kitConfirmed (real kit list and prices)');
 if (process.argv[2] === 'check' || !S.draft) {
   if (missing.length) { console.error('Not ready to launch. Fill these in site.json:\n - ' + missing.join('\n - ')); process.exit(1); }
   console.log('All details are filled in.');
   if (process.argv[2] === 'check') process.exit(0);
 }
-const val = k => get(k) ? esc(get(k)) : `<mark>${esc(LABEL[k] || k)}</mark>`;
+const val = k => { if (!get(k)) throw new Error(`site.json is missing "${k}", and a page needs it`); return esc(get(k)); };
+const PRICED = S.kit.every(k => k[3] > 0), IDENT = !Object.keys(LABEL).some(k => k.startsWith('business.') && !get(k));
 
 // ---- shared pieces ----
 const cats = [...new Set(S.kit.map(k => k[2]))], gbp = v => '£' + v.toLocaleString('en-GB');
@@ -44,20 +46,24 @@ const wedge = i => i === 4 ? '<circle cx="75" cy="75" r="72" fill="var(--a)"/>' 
 const c = S.business, LTD = c.type === 'limited company';
 const BITS = {
   STEPS: STEPS.map(([a, b, d], i) => `<li><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="72" fill="var(--p)"/>${wedge(i)}<path d="M75 3V147M3 75H147" stroke="var(--d)" stroke-width="1.5"/><circle cx="75" cy="75" r="71" fill="none" stroke="var(--d)" stroke-width="4"/><circle cx="75" cy="75" r="58" fill="none" stroke="var(--d)" stroke-width="3"/><text x="75" y="105" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="84" fill="var(--d)">${5 - i}</text></svg><div><h3>${a}</h3><p>${b}</p><small>${d}</small></div></li>`).join(''),
-  RATES: cats.map(k => `<li><b>${esc(k)}</b><span>from ${gbp(Math.min(...S.kit.filter(x => x[2] === k).map(x => x[3])))} a day</span></li>`).join(''),
-  KITROWS: S.kit.map(k => `<div class="k"><svg viewBox="0 0 52 52" aria-hidden="true"><use href="#i-${k[2]}"/></svg><div><b>${esc(k[0])}</b><small>${esc(k[1])}</small></div><span class="p">${gbp(k[3])} a day</span></div>`).join(''),
-  RATENOTE: `${esc(S.rateNote)} Operator: ${S.operatorDayRate ? gbp(S.operatorDayRate) + ' a day' : val('operatorDayRate')}.`,
-  OPERATORFEE: S.operatorDayRate ? `a separate fee of ${gbp(S.operatorDayRate)} a day` : val('operatorDayRate'),
+  RATES: cats.map(k => { const xs = S.kit.filter(x => x[2] === k); return `<li><b>${esc(k)}</b><span>${PRICED ? 'from ' + gbp(Math.min(...xs.map(x => x[3]))) + ' a day' : esc(xs.map((x, i) => i ? x[0].replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : x[0]).join(', '))}</span></li>`; }).join(''),
+  KITROWS: S.kit.map(k => `<div class="k"><svg viewBox="0 0 52 52" aria-hidden="true"><use href="#i-${k[2]}"/></svg><div><b>${esc(k[0])}</b><small>${esc(k[1])}</small></div>${PRICED ? `<span class="p">${gbp(k[3])} a day</span>` : ''}</div>`).join(''),
+  TOTAL: PRICED ? '<div class="tot"><span>Estimate</span><output id="tot"></output></div>' : '',
+  RATENOTE: PRICED && S.operatorDayRate ? `Operator: ${gbp(S.operatorDayRate)} a day. ` : '',
+  ESTIMATENOTE: PRICED ? 'The website estimate is a guide.' : 'A kit list sent through this website isn’t a quote.',
+  OPERATORFEE: S.operatorDayRate ? `a separate fee of ${gbp(S.operatorDayRate)} a day` : 'a separate daily fee stated in your quote',
+  PARTIES: IDENT ? `between you and ${val('business.ownerName')}, trading as ${esc(S.tradingName)} (“we”).` : `between you and ${esc(S.tradingName)} (“we”). Your written confirmation gives our full business name and address.`,
+  WHO: `${esc(S.tradingName)} (“SNF”, “we”) is ${IDENT ? `run by ${val('business.ownerName')}, ${val('business.address')}. We are` : 'a media production studio in London. We are'} responsible for the personal information described here. Contact us at ${val('email')}${S.phone ? ' or on ' + esc(S.phone) : ''}.`,
+  CRMLINE: S.crmLive ? '<li>Supabase, which stores our enquiry, client and booking records</li>' : '',
   EMAILLINK: S.email ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : val('email'),
   PHONELINE: S.phone ? `, or call <a href="tel:${esc(S.phone.replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : '',
   PHONELINK: S.phone ? `<a href="tel:${esc(S.phone.replace(/[^\d+]/g, ''))}">${esc(S.phone)}</a>` : '',
-  COMPANY: `${esc(S.tradingName)} is the trading name of ${val('business.ownerName')}. ${LTD ? `Registered in ${esc(c.registeredIn)}, company number ${val('business.companyNumber')}. Registered office` : 'Business address'}: ${val('business.address')}.${c.vatNumber ? ` VAT number ${esc(c.vatNumber)}.` : ''}`,
-  DRAFTNOTE: S.draft ? '<p class="draft">Draft for review. Highlighted parts still need your details, and the wording should be checked before launch.</p>' : '',
+  COMPANY: IDENT ? `${esc(S.tradingName)} is the trading name of ${val('business.ownerName')}. ${LTD ? `Registered in ${esc(c.registeredIn)}, company number ${val('business.companyNumber')}. Registered office` : 'Business address'}: ${val('business.address')}.${c.vatNumber ? ` VAT number ${esc(c.vatNumber)}.` : ''}` : `${esc(S.tradingName)}, London.`,
 };
 const fill = t => t.replace(/\{\{([\w.]+)\}\}/g, (_, k) => k in BITS ? BITS[k] : val(k));
 const src = n => fill(rd(`src/pages/${n}.html`));
 const header = rd('src/header.html'), footer = fill(rd('src/footer.html')), cta = rd('src/cta.html'), sprite = rd('src/sprite.html');
-const conf = JSON.stringify({ kit: S.kit, operator: S.operatorDayRate, email: S.email }), FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap">';
+const conf = JSON.stringify({ priced: PRICED, kit: S.kit, operator: S.operatorDayRate, email: S.email }), FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap">';
 const js = (pre, extra) => `{\nconst SITE=${conf.replace(/</g, '\\u003c')},PREVIEW=${pre};\n${rd('src/site.js').replace('/*PREVIEW*/', () => extra)}}\n`;
 
 // ---- live site ----
