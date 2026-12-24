@@ -26,8 +26,9 @@ export default {
     let raw;
     try { raw = isJson ? await request.json() : Object.fromEntries(await request.formData()); } catch { raw = null; }
     if (!raw || typeof raw !== 'object') return reply(400, 'We couldn’t read your message.');
-    // Hidden field filled in, or sent faster than a person could type: treat as spam, quietly.
-    if (raw.website || (isJson && Number(raw.elapsed) < 2000)) return reply(200);
+    // Hidden field filled in, or sent faster than a person could type. Browsers can autofill hidden fields,
+    // so these are still delivered, marked in the subject, and never thrown away.
+    const suspect = Boolean(raw.hpx) || (isJson && Number(raw.elapsed) < 2000);
 
     const d = {};
     for (const k in CAP) {
@@ -40,7 +41,7 @@ export default {
 
     // Also add it to the CRM, if connected. An enquiry saved there counts as received even if the email fails.
     let saved = false;
-    if (env.CRM && env.INTAKE_SECRET) {
+    if (env.CRM && env.INTAKE_SECRET && !suspect) {
       try {
         const r = await env.CRM.fetch('https://crm/api/intake', { method: 'POST', headers: { authorization: `Bearer ${env.INTAKE_SECRET}`, 'content-type': 'application/json' }, body: JSON.stringify(d) });
         saved = r.ok; if (!r.ok) console.error('The CRM refused the enquiry', r.status);
@@ -56,7 +57,7 @@ export default {
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST', signal: AbortSignal.timeout(10000),
         headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ from: env.ENQUIRY_FROM, to: [env.ENQUIRY_TO], reply_to: d.email, subject: `Website enquiry: ${d.need || 'General'} from ${d.name}`, text }),
+        body: JSON.stringify({ from: env.ENQUIRY_FROM, to: [env.ENQUIRY_TO], reply_to: d.email, subject: `${suspect ? '[Possible spam] ' : ''}Website enquiry: ${d.need || 'General'} from ${d.name}`, text }),
       });
       if (!r.ok) { console.error('Resend refused the message', r.status, await r.text()); return saved ? reply(200) : reply(502, 'Your enquiry wasn’t sent. Please try again.'); }
     } catch (e) { console.error('Could not reach Resend', e); return saved ? reply(200) : reply(502, 'Your enquiry wasn’t sent. Please try again.'); }

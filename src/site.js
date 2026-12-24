@@ -32,7 +32,7 @@ if($('form')){
  $('form').onsubmit=async e=>{e.preventDefault();const b=$('send'),msg=text();$('err').hidden=true;
   if(PREVIEW)return done('Preview only, nothing was sent','On the live site this goes straight to your inbox. This is the message you’d receive:',msg);
   b.disabled=true;b.textContent='Sending…';
-  try{const r=await fetch('/api/enquiry',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:v('name'),email:v('email'),phone:v('phone'),need:v('need'),date:v('date'),about:v('about'),kit:kitText(),website:$('website').value,elapsed:Date.now()-opened})});
+  try{const r=await fetch('/api/enquiry',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:v('name'),email:v('email'),phone:v('phone'),need:v('need'),date:v('date'),about:v('about'),kit:kitText(),hpx:$('hpx').value,elapsed:Date.now()-opened})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'');
    done('Your enquiry has been sent','Thank you. We’ll reply to '+v('email')+'. Here’s a copy for your records:',msg);$('form').reset();for(const k in n)delete n[k];days=1;keep();sum()
   }catch(x){$('err').textContent=(x.message||'Your enquiry wasn’t sent. Check your connection and try again.')+(SITE.email?` You can also email ${SITE.email}.`:'');$('err').hidden=false}
