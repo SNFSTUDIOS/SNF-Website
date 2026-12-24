@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.js';
+const O = 'https://snf.test', good = { name: 'Ana Test', email: 'ana@example.com', need: 'Video editing', date: '2027-02-01', about: 'Two lines\nof text', kit: '', elapsed: 9000 };
+const env = { RESEND_API_KEY: 'k', ENQUIRY_TO: 'in@snf.test', ENQUIRY_FROM: 'SNF <web@snf.test>', ASSETS: { fetch: () => new Response('asset') } };
+let sent = []; const real = globalThis.fetch;
+const mock = (ok = true) => { sent = []; globalThis.fetch = async (u, o) => { sent.push(JSON.parse(o.body)); return new Response('{}', { status: ok ? 200 : 500 }); }; };
+const post = (body, e = env, h = {}) => worker.fetch(new Request(O + '/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json', origin: O, ...h }, body: JSON.stringify(body) }), e);
+test.after(() => { globalThis.fetch = real; });
+test('sends a good enquiry', async () => { mock(); const r = await post(good); assert.equal(r.status, 200); assert.equal(sent.length, 1); assert.equal(sent[0].reply_to, 'ana@example.com'); assert.deepEqual(sent[0].to, ['in@snf.test']); assert.match(sent[0].text, /01\/02\/2027/); assert.match(sent[0].text, /Two lines\nof text/); });
+test('refuses a bad email or missing message', async () => { mock(); assert.equal((await post({ ...good, email: 'nope' })).status, 400); assert.equal((await post({ ...good, about: ' ' })).status, 400); assert.equal(sent.length, 0); });
+test('quietly drops spam', async () => { mock(); assert.equal((await post({ ...good, website: 'x' })).status, 200); assert.equal((await post({ ...good, elapsed: 100 })).status, 200); assert.equal(sent.length, 0); });
+test('keeps line breaks out of the subject', async () => { mock(); await post({ ...good, name: 'A\r\nBcc: x@y.z' }); assert.doesNotMatch(sent[0].subject, /[\r\n]/); });
+test('refuses other websites, long text and too many tries', async () => { mock(); assert.equal((await post(good, env, { origin: 'https://evil.test' })).status, 403); assert.equal((await post({ ...good, about: 'x'.repeat(5001) })).status, 400); assert.equal((await post(good, { ...env, ENQUIRY_LIMIT: { limit: async () => ({ success: false }) } })).status, 429); assert.equal(sent.length, 0); });
+test('never claims success when sending fails', async () => { mock(false); const e = console.error; console.error = () => {}; assert.equal((await post(good)).status, 502); assert.equal((await post(good, { ...env, RESEND_API_KEY: '' })).status, 503); console.error = e; });
+test('works without scripts', async () => { mock(); const r = await worker.fetch(new Request(O + '/api/enquiry', { method: 'POST', body: new URLSearchParams(good), headers: { origin: O } }), env); assert.equal(r.status, 303); assert.equal(r.headers.get('location'), O + '/thanks/'); assert.equal(sent.length, 1); });
+test('goes to the CRM, and counts as received if only the email fails', async () => {
+  let got; const crm = { fetch: async (u, o) => { got = o; return new Response('{}'); } }, e2 = { ...env, CRM: crm, INTAKE_SECRET: 's' }; const e = console.error; console.error = () => {};
+  mock(false); assert.equal((await post(good, e2)).status, 200); assert.equal(got.headers.authorization, 'Bearer s'); assert.equal(JSON.parse(got.body).email, 'ana@example.com');
+  mock(); assert.equal((await post(good, { ...e2, CRM: { fetch: async () => new Response('', { status: 500 }) } })).status, 200); assert.equal(sent.length, 1); console.error = e;
+});

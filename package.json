@@ -1,0 +1,7 @@
+{
+  "name": "snf-website",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "check": "node build.mjs check", "test": "node --test", "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.40.0" }
+}

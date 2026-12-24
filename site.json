@@ -1,0 +1,49 @@
+{
+  "draft": true,
+  "tradingName": "SNF - Stories Never Fade",
+  "domain": "snfstudios.com",
+  "email": "contact@snfstudios.com",
+  "emailConfirmed": true,
+  "phone": null,
+  "legalUpdated": null,
+  "business": {
+    "type": "limited company",
+    "ownerName": null,
+    "address": null,
+    "companyNumber": null,
+    "registeredIn": "England and Wales",
+    "vatNumber": null
+  },
+  "retention": {
+    "enquiries": null,
+    "records": null,
+    "id": null,
+    "footage": null
+  },
+  "hire": {
+    "deposit": null,
+    "depositReturn": null,
+    "id": null,
+    "insurance": null,
+    "late": null,
+    "cancel": null,
+    "cap": null
+  },
+  "rateNote": "Sample kit and day rates.",
+  "operatorDayRate": null,
+  "kitConfirmed": false,
+  "kit": [
+    ["Full-frame cinema camera", "4K, two batteries, media card", "Cameras", 95],
+    ["Mirrorless hybrid camera", "For photo and video, two batteries", "Cameras", 55],
+    ["Action camera kit", "Waterproof, with mounts", "Cameras", 25],
+    ["24–70mm f/2.8 zoom", "Everyday standard zoom", "Lenses", 30],
+    ["70–200mm f/2.8 zoom", "Events, sport and portraits", "Lenses", 35],
+    ["Prime lens set", "35, 50 and 85mm", "Lenses", 60],
+    ["LED key light and softbox", "With stand and dimmer", "Lighting", 35],
+    ["Three-light interview kit", "Key, fill and backlight", "Lighting", 65],
+    ["Wireless lapel mics", "Two transmitters, one receiver", "Sound", 25],
+    ["Shotgun mic and boom", "With wind cover and recorder", "Sound", 30],
+    ["Motorised gimbal", "For smooth handheld shots", "Support", 35],
+    ["Video tripod", "Fluid head, carry bag", "Support", 20]
+  ]
+}
