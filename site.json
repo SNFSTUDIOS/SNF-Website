@@ -30,7 +30,7 @@
     "cap": "the amount stated in your written confirmation"
   },
   "operatorDayRate": null,
-  "crmLive": false,
+  "crmLive": true,
   "kit": [
     ["Cinema camera", "For adverts, brand films and interviews", "Cameras", null],
     ["Mirrorless camera", "For photo and video", "Cameras", null],

@@ -17,5 +17,6 @@ test('works without scripts', async () => { mock(); const r = await worker.fetch
 test('goes to the CRM, and counts as received if only the email fails', async () => {
   let got; const crm = { fetch: async (u, o) => { got = o; return new Response('{}'); } }, e2 = { ...env, CRM: crm, INTAKE_SECRET: 's' }; const e = console.error; console.error = () => {};
   mock(false); assert.equal((await post(good, e2)).status, 200); assert.equal(got.headers.authorization, 'Bearer s'); assert.equal(JSON.parse(got.body).email, 'ana@example.com');
+  mock(); await post({ ...good, hpx: 'x' }, e2); assert.match(JSON.parse(got.body).about, /^\[Possible spam\] Two/);
   mock(); assert.equal((await post(good, { ...e2, CRM: { fetch: async () => new Response('', { status: 500 }) } })).status, 200); assert.equal(sent.length, 1); console.error = e;
 });

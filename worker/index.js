@@ -41,9 +41,9 @@ export default {
 
     // Also add it to the CRM, if connected. An enquiry saved there counts as received even if the email fails.
     let saved = false;
-    if (env.CRM && env.INTAKE_SECRET && !suspect) {
+    if (env.CRM && env.INTAKE_SECRET) {
       try {
-        const r = await env.CRM.fetch('https://crm/api/intake', { method: 'POST', headers: { authorization: `Bearer ${env.INTAKE_SECRET}`, 'content-type': 'application/json' }, body: JSON.stringify(d) });
+        const r = await env.CRM.fetch('https://crm/api/intake', { method: 'POST', headers: { authorization: `Bearer ${env.INTAKE_SECRET}`, 'content-type': 'application/json' }, body: JSON.stringify(suspect ? { ...d, about: `[Possible spam] ${d.about}` } : d) });
         saved = r.ok; if (!r.ok) console.error('The CRM refused the enquiry', r.status);
       } catch (e) { console.error('Could not reach the CRM', e); }
     }
